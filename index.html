@@ -618,7 +618,7 @@
       function updateModeBadge() {
         const hasKey = apiKeyInput.value.trim().length > 0;
         if (hasKey) {
-          modeBadge.textContent = 'Gemini 2.5 Flash Live';
+          modeBadge.textContent = 'AI Vision Engine';
           modeBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40';
         } else {
           modeBadge.textContent = 'Demo Mode Ready';
@@ -872,7 +872,7 @@
         setLoading(true);
         try {
           const report = await callGeminiVision(apiKey, inspectionType, state.imageBase64, state.imageMimeType);
-          renderReport(report, 'Gemini 2.5 Flash Live', inspectionType);
+          renderReport(report, 'AI Vision Engine', inspectionType);
         } catch (err) {
           console.error(err);
           showStatus(`Gemini API Error: ${err.message}`, 'error');
