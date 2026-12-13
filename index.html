@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiteAudit AI — Construction &amp; Property Inspection Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#172033',
+              925: '#0c1322',
+              950: '#080d18',
+            },
+            amber: {
+              450: '#f59e0b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #080d18;
+      color: #e2e8f0;
+      background-image:
+        linear-gradient(rgba(51, 65, 85, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(51, 65, 85, 0.14) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Hazard stripe accent */
+    .hazard-stripe {
+      background: repeating-linear-gradient(
+        -45deg,
+        #f59e0b,
+        #f59e0b 10px,
+        #1e293b 10px,
+        #1e293b 20px
+      );
+    }
+
+    /* Print / PDF Report Styles */
+    @media print {
+      body {
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #0f172a !important;
+        font-size: 11pt;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      .print-text-dark {
+        color: #0f172a !important;
+      }
+      .print-text-muted {
+        color: #475569 !important;
+      }
+      .print-badge {
+        border: 1px solid currentColor !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Top Industrial Hazard Accent Bar -->
+  <div class="h-1.5 w-full hazard-stripe no-print"></div>
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center shadow-inner">
+          <svg class="w-6 h-6 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">SiteAudit <span class="text-amber-400">AI</span></h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase tracking-wider bg-slate-800 text-amber-400 border border-slate-700">Field Inspector v2.5</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">AI Construction, Property &amp; Insurance Defect Intelligence</p>
+        </div>
+      </div>
+
+      <!-- API Key & Demo Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="relative flex items-center">
+          <div class="absolute left-2.5 text-slate-400 pointer-events-none">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+            </svg>
+          </div>
+          <input
+            id="apiKeyInput"
+            type="password"
+            placeholder="Gemini API Key (optional)"
+            autocomplete="off"
+            class="w-40 sm:w-56 md:w-64 pl-8 pr-8 py-1.5 text-xs sm:text-sm bg-slate-900 border border-slate-700 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 font-mono transition"
+          />
+          <button
+            id="toggleKeyBtn"
+            type="button"
+            title="Show/Hide API Key"
+            class="absolute right-2 text-slate-400 hover:text-slate-200 p-0.5"
+          >
+            <svg id="eyeIcon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+          </button>
+        </div>
+
+        <button
+          id="loadDemoBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 hover:border-amber-500/60 transition cursor-pointer whitespace-nowrap"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span>Load Demo Sample</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Print-Only Formal Report Header -->
+  <div class="hidden print-only border-b-2 border-slate-800 pb-4 mb-6 px-4 pt-4">
+    <div class="flex justify-between items-start">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">SITEAUDIT AI — FIELD INSPECTION REPORT</h1>
+        <p class="text-sm text-slate-600 mt-0.5">Automated Construction, Property &amp; Insurance Defect Assessment</p>
+      </div>
+      <div class="text-right text-xs text-slate-600 font-mono">
+        <div id="printReportDate">Date: --</div>
+        <div id="printInspectionType">Type: --</div>
+        <div id="printSiteRef">Ref: --</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Input & Controls (5 cols on lg) -->
+      <section class="lg:col-span-5 space-y-5 no-print">
+
+        <!-- Configuration Card -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 shadow-xl">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              Inspection Setup
+            </h2>
+            <span id="modeBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+              Demo Mode Ready
+            </span>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Inspection Type -->
+            <div>
+              <label for="inspectionType" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                Inspection Type
+              </label>
+              <select
+                id="inspectionType"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+              >
+                <option value="Pre-Purchase Home Inspection">Pre-Purchase Home Inspection</option>
+                <option value="Construction Safety & OSHA Audit">Construction Safety &amp; OSHA Audit</option>
+                <option value="Insurance Storm/Water Damage Claim">Insurance Storm/Water Damage Claim</option>
+              </select>
+            </div>
+
+            <!-- Optional Site Reference -->
+            <div>
+              <label for="siteReference" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                Property / Jobsite Reference <span class="text-slate-500 font-normal normal-case">(optional, for report)</span>
+              </label>
+              <input
+                id="siteReference"
+                type="text"
+                placeholder="e.g., 742 Evergreen Terrace — Basement North Wall"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition"
+              />
+            </div>
+
+            <!-- Dropzone -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Site / Defect Photograph
+                </label>
+                <button
+                  id="clearImageBtn"
+                  type="button"
+                  class="hidden text-xs text-rose-400 hover:text-rose-300 font-medium cursor-pointer"
+                >
+                  Clear Photo
+                </button>
+              </div>
+
+              <div
+                id="dropzone"
+                tabindex="0"
+                role="button"
+                aria-label="Upload site inspection photograph"
+                class="relative group border-2 border-dashed border-slate-700 hover:border-amber-500/70 bg-slate-950/70 rounded-xl p-5 text-center cursor-pointer transition-all focus:outline-none focus:border-amber-500"
+              >
+                <input
+                  id="fileInput"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/heic"
+                  class="hidden"
+                />
+
+                <!-- Empty State -->
+                <div id="dropzoneEmpty" class="py-6 space-y-2.5">
+                  <div class="w-12 h-12 mx-auto rounded-full bg-slate-900 border border-slate-700 group-hover:border-amber-500/50 flex items-center justify-center transition">
+                    <svg class="w-6 h-6 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p class="text-sm font-semibold text-slate-200">Drop site photo here or <span class="text-amber-400 underline underline-offset-2">browse</span></p>
+                    <p class="text-xs text-slate-500 mt-1">Supports JPG, PNG, WEBP — cracks, water damage, wiring, roofs, scaffolding</p>
+                  </div>
+                </div>
+
+                <!-- Image Preview State -->
+                <div id="dropzonePreview" class="hidden space-y-2">
+                  <div class="relative rounded-lg overflow-hidden border border-slate-700 bg-slate-900 max-h-72 flex items-center justify-center">
+                    <img id="previewImg" src="" alt="Inspection preview" class="max-h-72 w-auto object-contain mx-auto" />
+                    <span id="demoPhotoTag" class="hidden absolute top-2 left-2 px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-mono font-bold uppercase tracking-wider shadow">
+                      Demo Sample Photo
+                    </span>
+                  </div>
+                  <div id="imageMeta" class="flex items-center justify-between text-xs font-mono text-slate-400 px-1">
+                    <span id="imageName" class="truncate max-w-[65%]">sample.jpg</span>
+                    <span id="imageSize">--</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Run Inspection Button -->
+            <button
+              id="runBtn"
+              type="button"
+              class="w-full py-3 px-4 rounded-xl font-bold text-sm uppercase tracking-wider bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 shadow-lg shadow-amber-500/15 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <svg id="runIcon" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <svg id="runSpinner" class="hidden animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <span id="runBtnText">Run AI Inspection</span>
+            </button>
+
+            <!-- Status / Error Banner -->
+            <div id="statusBanner" class="hidden rounded-lg p-3 text-xs border"></div>
+          </div>
+        </div>
+
+        <!-- Quick Field Tips -->
+        <div class="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 text-xs text-slate-400 space-y-2">
+          <div class="font-semibold text-slate-300 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            How It Works
+          </div>
+          <ul class="space-y-1 list-disc list-inside text-slate-400 leading-relaxed">
+            <li><strong class="text-slate-300">Live AI Mode:</strong> Paste a Google Gemini API key (stored only in your browser's <code class="text-amber-300 font-mono">localStorage</code>) and upload any site photo.</li>
+            <li><strong class="text-slate-300">Demo Mode:</strong> Leave the API key blank or click <strong class="text-amber-400">Load Demo Sample</strong> to test a full realistic inspection immediately.</li>
+            <li><strong class="text-slate-300">Client Delivery:</strong> Export a clean <code class="text-slate-300 font-mono">.txt</code> report or print directly to PDF.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Right Column: Results Dashboard (7 cols on lg) -->
+      <section class="lg:col-span-7 space-y-5">
+
+        <!-- Empty Dashboard State -->
+        <div id="resultsEmpty" class="bg-slate-900/70 border border-slate-800 rounded-xl p-8 sm:p-12 text-center space-y-4">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center">
+            <svg class="w-8 h-8 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <div class="max-w-md mx-auto space-y-1.5">
+            <h3 class="text-base font-bold text-slate-200">No Inspection Report Generated Yet</h3>
+            <p class="text-sm text-slate-400">
+              Upload a construction or property photo and click <strong class="text-amber-400">Run AI Inspection</strong>, or click <strong class="text-slate-200">Load Demo Sample</strong> in the header to preview a structured audit.
+            </p>
+          </div>
+        </div>
+
+        <!-- Populated Results Dashboard -->
+        <div id="resultsDashboard" class="hidden space-y-5">
+
+          <!-- Score & Summary Card -->
+          <div class="bg-slate-900/95 border border-slate-800 rounded-xl p-5 sm:p-6 shadow-xl print-card">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+              <div class="flex items-center gap-4">
+                <!-- Score Gauge -->
+                <div id="scoreBadgeWrap" class="w-20 h-20 rounded-2xl border-2 flex flex-col items-center justify-center shrink-0">
+                  <span id="scoreValue" class="text-3xl font-extrabold font-mono leading-none">--</span>
+                  <span class="text-[10px] font-mono uppercase tracking-wider opacity-80 mt-1">/ 100</span>
+                </div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span id="conditionBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider print-badge">--</span>
+                    <span id="resultSourceBadge" class="px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">--</span>
+                  </div>
+                  <h2 id="resultTypeHeading" class="text-lg sm:text-xl font-bold text-white mt-1.5 print-text-dark">--</h2>
+                  <p id="resultCostTotal" class="text-xs sm:text-sm font-mono text-amber-400 mt-0.5 print-text-dark">Est. Total Remediation: --</p>
+                </div>
+              </div>
+
+              <!-- Export Actions -->
+              <div class="flex flex-wrap items-center gap-2 no-print">
+                <button
+                  id="exportTxtBtn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+                >
+                  <svg class="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  Export .TXT
+                </button>
+                <button
+                  id="printPdfBtn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                  </svg>
+                  Print / Save PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- Executive Summary -->
+            <div class="pt-4">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 print-text-muted">Executive Summary</h3>
+              <p id="executiveSummary" class="text-sm text-slate-200 leading-relaxed print-text-dark"></p>
+            </div>
+          </div>
+
+          <!-- Defects Header & Counts -->
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300 print-text-dark">
+              Detected Defects &amp; Findings (<span id="defectCount">0</span>)
+            </h3>
+            <div id="severityCounters" class="flex items-center gap-2 text-xs font-mono"></div>
+          </div>
+
+          <!-- Defects List -->
+          <div id="defectsList" class="space-y-4"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/80 py-4 text-center text-xs text-slate-500 no-print">
+    SiteAudit AI — Client-side inspection assistant powered by Google Gemini 2.5 Flash. Always verify structural &amp; OSHA findings with a licensed professional.
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Constants & Storage Keys ---
+      const STORAGE_KEY_API = 'siteaudit_gemini_api_key';
+      const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
+
+      // --- DOM Elements ---
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const toggleKeyBtn = document.getElementById('toggleKeyBtn');
+      const loadDemoBtn = document.getElementById('loadDemoBtn');
+      const modeBadge = document.getElementById('modeBadge');
+      const inspectionTypeSelect = document.getElementById('inspectionType');
+      const siteReferenceInput = document.getElementById('siteReference');
+      const dropzone = document.getElementById('dropzone');
+      const fileInput = document.getElementById('fileInput');
+      const dropzoneEmpty = document.getElementById('dropzoneEmpty');
+      const dropzonePreview = document.getElementById('dropzonePreview');
+      const previewImg = document.getElementById('previewImg');
+      const demoPhotoTag = document.getElementById('demoPhotoTag');
+      const imageNameEl = document.getElementById('imageName');
+      const imageSizeEl = document.getElementById('imageSize');
+      const clearImageBtn = document.getElementById('clearImageBtn');
+      const runBtn = document.getElementById('runBtn');
+      const runIcon = document.getElementById('runIcon');
+      const runSpinner = document.getElementById('runSpinner');
+      const runBtnText = document.getElementById('runBtnText');
+      const statusBanner = document.getElementById('statusBanner');
+
+      const resultsEmpty = document.getElementById('resultsEmpty');
+      const resultsDashboard = document.getElementById('resultsDashboard');
+      const scoreBadgeWrap = document.getElementById('scoreBadgeWrap');
+      const scoreValue = document.getElementById('scoreValue');
+      const conditionBadge = document.getElementById('conditionBadge');
+      const resultSourceBadge = document.getElementById('resultSourceBadge');
+      const resultTypeHeading = document.getElementById('resultTypeHeading');
+      const resultCostTotal = document.getElementById('resultCostTotal');
+      const executiveSummary = document.getElementById('executiveSummary');
+      const defectCount = document.getElementById('defectCount');
+      const severityCounters = document.getElementById('severityCounters');
+      const defectsList = document.getElementById('defectsList');
+      const exportTxtBtn = document.getElementById('exportTxtBtn');
+      const printPdfBtn = document.getElementById('printPdfBtn');
+
+      const printReportDate = document.getElementById('printReportDate');
+      const printInspectionType = document.getElementById('printInspectionType');
+      const printSiteRef = document.getElementById('printSiteRef');
+
+      // --- Application State ---
+      let state = {
+        imageBase64: null,
+        imageMimeType: null,
+        imageFileName: null,
+        isDemoImage: false,
+        lastReport: null,
+        lastReportMeta: null,
+      };
+
+      // --- Realistic Simulated Demo Datasets ---
+      const DEMO_AUDITS = {
+        'Pre-Purchase Home Inspection': {
+          overallScore: 54,
+          conditionRating: 'Fair — Structural & Moisture Action Required',
+          estimatedTotalCost: '$6,400 - $12,800',
+          executiveSummary:
+            'Inspection of the poured concrete basement foundation reveals a diagonal structural shear crack (~3/16 in. to 1/4 in. width) accompanied by active efflorescence and moisture staining along the lower wall-to-footing joint. Secondary findings include deteriorated exterior grading/hydrostatic pressure indicators and unsealed rim-joist penetrations. Immediate structural evaluation and exterior waterproofing remediation are recommended prior to closing.',
+          defects: [
+            {
+              title: 'Diagonal Foundation Shear Crack',
+              severity: 'Critical',
+              location: 'North Basement Foundation Wall (Mid-Span to Footing)',
+              observation:
+                'Continuous diagonal crack measuring approximately 4.5 feet in length with 3/16-inch to 1/4-inch lateral separation and minor step-displacement near the lower quadrant.',
+              rootCause:
+                'Differential footing settlement combined with lateral hydrostatic soil pressure from saturated clay backfill.',
+              remediation:
+                'Engage a licensed structural engineer for load assessment; perform high-pressure polyurethane/epoxy crack injection and evaluate need for carbon-fiber wall straps.',
+              estimatedCost: '$3,200 - $6,500',
+            },
+            {
+              title: 'Active Moisture Intrusion & Efflorescence',
+              severity: 'Moderate',
+              location: 'Lower Foundation Wall & Cove Joint',
+              observation:
+                'White crystalline mineral deposits (efflorescence), dark dampness haloing, and localized spalling of the concrete surface extending 18 inches above the slab.',
+              rootCause:
+                'Subsurface water migration through porous concrete and compromised exterior damp-proofing membrane, likely exacerbated by clogged or missing perimeter drain tile.',
+              remediation:
+                'Regrade exterior soil to maintain a minimum 6-inch drop over 10 feet away from foundation, extend downspouts 6+ feet, and install interior perimeter French drain if seepage persists.',
+              estimatedCost: '$2,400 - $4,800',
+            },
+            {
+              title: 'Unsealed Sill Plate & Rim Joist Gap',
+              severity: 'Minor',
+              location: 'Top of Foundation Wall / Sill Interface',
+              observation:
+                'Visible daylight and air infiltration gaps along the sill gasket with minor localized wood discoloration from condensation.',
+              rootCause:
+                'Shrinkage of untreated framing lumber and missing compressible sill sealer/closed-cell foam air barrier.',
+              remediation:
+                'Apply closed-cell spray foam or elastomeric acoustic sealant along the sill plate perimeter and treat minor surface staining with borate preservative.',
+              estimatedCost: '$800 - $1,500',
+            },
+          ],
+        },
+        'Construction Safety & OSHA Audit': {
+          overallScore: 48,
+          conditionRating: 'Non-Compliant — Immediate Stop-Work Hazards',
+          estimatedTotalCost: '$1,800 - $4,200',
+          executiveSummary:
+            'Site audit identified high-priority OSHA 29 CFR 1926 Subpart L & M violations involving incomplete fall protection on elevated work platforms and improper temporary electrical cord routing near wet concrete. Immediate corrective action is required before resuming elevated framing or masonry work.',
+          defects: [
+            {
+              title: 'Missing Top-Rail & Mid-Rail Guardrail System',
+              severity: 'Critical',
+              location: '2nd-Level Exterior Scaffolding (East Elevation)',
+              observation:
+                'Working platform at ~14 ft elevation lacks a continuous 42-inch top rail and 21-inch mid-rail along a 12-foot open span; workers observed without personal fall arrest harnesses.',
+              rootCause:
+                'Incomplete scaffold erection prior to trade handoff and absence of daily competent-person pre-shift inspection.',
+              remediation:
+                'Halt work on affected bay immediately; install compliant guardrails and toe-boards per OSHA 1926.451(g) and tag scaffold green only after competent-person sign-off.',
+              estimatedCost: '$900 - $1,800',
+            },
+            {
+              title: 'Unprotected Temporary Power & GFCI Bypass',
+              severity: 'Moderate',
+              location: 'Ground-Level Slab & Generator Distribution Box',
+              observation:
+                '12-AWG extension cords routed through standing water with abraded outer jacketing and a non-GFCI splitter block.',
+              rootCause:
+                'Lack of elevated cord trees/hooks and failure to enforce assured equipment grounding conductor program.',
+              remediation:
+                'Remove damaged cords from service immediately, elevate all temporary wiring at least 7 feet using non-conductive hangers, and verify inline GFCI protection on all 120V circuits.',
+              estimatedCost: '$500 - $1,400',
+            },
+            {
+              title: 'Unsecured Rebar Impalement Hazards',
+              severity: 'Minor',
+              location: 'Perimeter Footing Trench (South Corner)',
+              observation:
+                'Vertical #5 rebar dowels protruding 18 inches above grade without mushroom/steel-reinforced safety caps.',
+              rootCause:
+                'Depletion of site safety cap inventory during concrete pour preparation.',
+              remediation:
+                'Install OSHA-compliant steel-reinforced rebar caps on all exposed vertical dowels or bend/cover with 2x4 wooden troughs.',
+              estimatedCost: '$400 - $1,000',
+            },
+          ],
+        },
+        'Insurance Storm/Water Damage Claim': {
+          overallScore: 59,
+          conditionRating: 'Significant Loss — Covered Peril Indicators',
+          estimatedTotalCost: '$8,900 - $15,600',
+          executiveSummary:
+            'Assessment of interior ceiling/wall assembly and roof-line interface shows acute Category 2 water intrusion consistent with wind-driven rain and lifted flashing during a recent severe weather event. Moisture saturation in drywall and insulation requires controlled tear-out and antimicrobial dry-out within 48 hours to prevent secondary mold proliferation.',
+          defects: [
+            {
+              title: 'Saturated Gypsum Ceiling & Sagging Drywall',
+              severity: 'Critical',
+              location: 'Upper Hallway & Master Bedroom Ceiling',
+              observation:
+                '4x6 ft discolored water-stained zone with visible joint-tape delamination, fastener popping, and 0.5-inch downward deflection.',
+              rootCause:
+                'Wind-uplifted step flashing at dormer valley allowing bulk water entry into attic cavity and saturating blown-in fiberglass insulation.',
+              remediation:
+                'Perform controlled flood-cut removal of saturated drywall and wet insulation; deploy commercial dehumidifiers/air movers for 72-hour structural dry-out.',
+              estimatedCost: '$4,500 - $7,800',
+            },
+            {
+              title: 'Compromised Roof Flashing & Shingle Uplift',
+              severity: 'Moderate',
+              location: 'South-West Roof Slope / Dormer Valley',
+              observation:
+                'Three architectural shingle tabs creased/lifted with exposed nail heads and bent aluminum valley flashing.',
+              rootCause:
+                'High-velocity wind gusts exceeding fastener pull-through resistance on aged adhesive strip.',
+              remediation:
+                'Replace damaged shingle courses, re-secure and seal valley step flashing with ice-and-water shield underlayment.',
+              estimatedCost: '$2,800 - $5,200',
+            },
+            {
+              title: 'Baseboard Swelling & Flooring Cupping',
+              severity: 'Minor',
+              location: 'Adjacent Exterior Wall Perimeter',
+              observation:
+                'MDF baseboard swelling (~1/8 in.) and slight edge-cupping on engineered hardwood planks along a 6-foot run.',
+              rootCause:
+                'Downward water migration inside stud bay pooling at subfloor edge.',
+              remediation:
+                'Detach and discard swollen MDF trim, dry subfloor to <12% moisture content, and sand/refinish or replace affected planks.',
+              estimatedCost: '$1,600 - $2,600',
+            },
+          ],
+        },
+      };
+
+      // --- Initialization ---
+      function init() {
+        const savedKey = localStorage.getItem(STORAGE_KEY_API);
+        if (savedKey) {
+          apiKeyInput.value = savedKey;
+        }
+        updateModeBadge();
+        bindEvents();
+      }
+
+      function updateModeBadge() {
+        const hasKey = apiKeyInput.value.trim().length > 0;
+        if (hasKey) {
+          modeBadge.textContent = 'Gemini 2.5 Flash Live';
+          modeBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40';
+        } else {
+          modeBadge.textContent = 'Demo Mode Ready';
+          modeBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700';
+        }
+      }
+
+      // --- Event Listeners ---
+      function bindEvents() {
+        apiKeyInput.addEventListener('input', () => {
+          const val = apiKeyInput.value.trim();
+          if (val) {
+            localStorage.setItem(STORAGE_KEY_API, val);
+          } else {
+            localStorage.removeItem(STORAGE_KEY_API);
+          }
+          updateModeBadge();
+        });
+
+        toggleKeyBtn.addEventListener('click', () => {
+          apiKeyInput.type = apiKeyInput.type === 'password' ? 'text' : 'password';
+        });
+
+        // Dropzone click & keyboard
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.click();
+          }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handleFileSelect(e.target.files[0]);
+          }
+        });
+
+        // Drag and Drop
+        ['dragenter', 'dragover'].forEach((evt) => {
+          dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.add('border-amber-500', 'bg-amber-500/5');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach((evt) => {
+          dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.remove('border-amber-500', 'bg-amber-500/5');
+          });
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+          const files = e.dataTransfer?.files;
+          if (files && files[0]) {
+            handleFileSelect(files[0]);
+          }
+        });
+
+        clearImageBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          clearImage();
+        });
+
+        loadDemoBtn.addEventListener('click', handleLoadDemo);
+        runBtn.addEventListener('click', handleRunInspection);
+        exportTxtBtn.addEventListener('click', exportTextReport);
+        printPdfBtn.addEventListener('click', () => window.print());
+      }
+
+      // --- File Handling ---
+      function handleFileSelect(file) {
+        if (!file.type.startsWith('image/')) {
+          showStatus('Please select a valid image file (JPG, PNG, WEBP).', 'error');
+          return;
+        }
+        hideStatus();
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const dataUrl = ev.target.result;
+          const base64 = dataUrl.split(',')[1];
+          state.imageBase64 = base64;
+          state.imageMimeType = file.type;
+          state.imageFileName = file.name;
+          state.isDemoImage = false;
+
+          setPreviewUI(dataUrl, file.name, formatBytes(file.size), false);
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function setPreviewUI(dataUrl, name, sizeLabel, isDemo) {
+        previewImg.src = dataUrl;
+        imageNameEl.textContent = name;
+        imageSizeEl.textContent = sizeLabel;
+        dropzoneEmpty.classList.add('hidden');
+        dropzonePreview.classList.remove('hidden');
+        clearImageBtn.classList.remove('hidden');
+        demoPhotoTag.classList.toggle('hidden', !isDemo);
+      }
+
+      function clearImage() {
+        state.imageBase64 = null;
+        state.imageMimeType = null;
+        state.imageFileName = null;
+        state.isDemoImage = false;
+        fileInput.value = '';
+        previewImg.src = '';
+        dropzonePreview.classList.add('hidden');
+        dropzoneEmpty.classList.remove('hidden');
+        clearImageBtn.classList.add('hidden');
+        demoPhotoTag.classList.add('hidden');
+      }
+
+      // --- Generate Realistic Canvas Sample Photo for Demo ---
+      function generateDemoSampleImage() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 800;
+        canvas.height = 520;
+        const ctx = canvas.getContext('2d');
+
+        // Concrete wall background
+        const grad = ctx.createLinearGradient(0, 0, 0, 520);
+        grad.addColorStop(0, '#64748b');
+        grad.addColorStop(0.65, '#475569');
+        grad.addColorStop(1, '#334155');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 800, 520);
+
+        // Subtle concrete texture speckles
+        for (let i = 0; i < 2200; i++) {
+          const x = Math.random() * 800;
+          const y = Math.random() * 520;
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.08)';
+          ctx.fillRect(x, y, 2, 2);
+        }
+
+        // Basement floor slab at bottom
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 445, 800, 75);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 445);
+        ctx.lineTo(800, 445);
+        ctx.stroke();
+
+        // Moisture intrusion / dampness halo near bottom
+        const wetGrad = ctx.createRadialGradient(380, 445, 20, 380, 445, 260);
+        wetGrad.addColorStop(0, 'rgba(15, 23, 42, 0.72)');
+        wetGrad.addColorStop(0.6, 'rgba(30, 41, 59, 0.45)');
+        wetGrad.addColorStop(1, 'rgba(30, 41, 59, 0)');
+        ctx.fillStyle = wetGrad;
+        ctx.fillRect(80, 220, 620, 225);
+
+        // Efflorescence mineral deposits
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.35)';
+        for (let i = 0; i < 180; i++) {
+          const cx = 220 + Math.random() * 320;
+          const cy = 340 + Math.random() * 100;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 1 + Math.random() * 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Diagonal Structural Shear Crack
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(210, 45);
+        ctx.lineTo(255, 110);
+        ctx.lineTo(275, 155);
+        ctx.lineTo(320, 220);
+        ctx.lineTo(342, 275);
+        ctx.lineTo(395, 345);
+        ctx.lineTo(422, 410);
+        ctx.lineTo(448, 445);
+        ctx.stroke();
+
+        // Secondary hairline branch
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(320, 220);
+        ctx.lineTo(368, 245);
+        ctx.lineTo(410, 265);
+        ctx.stroke();
+
+        // Inspection scale marker overlay
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(195, 35, 270, 415);
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 13px monospace';
+        ctx.fillText('SAMPLE: FOUNDATION SHEAR & MOISTURE', 202, 26);
+
+        return canvas.toDataURL('image/jpeg', 0.88);
+      }
+
+      // --- Demo & Inspection Execution ---
+      function handleLoadDemo() {
+        hideStatus();
+        const dataUrl = generateDemoSampleImage();
+        state.imageBase64 = dataUrl.split(',')[1];
+        state.imageMimeType = 'image/jpeg';
+        state.imageFileName = 'demo_foundation_shear_crack.jpg';
+        state.isDemoImage = true;
+
+        if (!siteReferenceInput.value.trim()) {
+          siteReferenceInput.value = 'Demo Site — North Basement Foundation Wall';
+        }
+
+        setPreviewUI(dataUrl, state.imageFileName, 'Simulated Photo (800×520)', true);
+        runSimulatedInspection('Demo Sample Loaded');
+      }
+
+      async function handleRunInspection() {
+        hideStatus();
+        const apiKey = apiKeyInput.value.trim();
+        const inspectionType = inspectionTypeSelect.value;
+
+        // If no API key, run simulated demo audit automatically
+        if (!apiKey) {
+          if (!state.imageBase64) {
+            const dataUrl = generateDemoSampleImage();
+            state.imageBase64 = dataUrl.split(',')[1];
+            state.imageMimeType = 'image/jpeg';
+            state.imageFileName = 'demo_foundation_shear_crack.jpg';
+            state.isDemoImage = true;
+            setPreviewUI(dataUrl, state.imageFileName, 'Simulated Photo (800×520)', true);
+          }
+          runSimulatedInspection('Simulated Mode (No API Key)');
+          showStatus(
+            'Running in Simulated Demo Mode because no Gemini API key was entered. Add a key above for live Vision AI analysis.',
+            'info'
+          );
+          return;
+        }
+
+        // Live API key provided — require an image
+        if (!state.imageBase64) {
+          showStatus('Please upload or drop a site photograph first before running a live AI inspection.', 'error');
+          return;
+        }
+
+        setLoading(true);
+        try {
+          const report = await callGeminiVision(apiKey, inspectionType, state.imageBase64, state.imageMimeType);
+          renderReport(report, 'Gemini 2.5 Flash Live', inspectionType);
+        } catch (err) {
+          console.error(err);
+          showStatus(`Gemini API Error: ${err.message}`, 'error');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function runSimulatedInspection(sourceLabel) {
+        const inspectionType = inspectionTypeSelect.value;
+        const sample = DEMO_AUDITS[inspectionType] || DEMO_AUDITS['Pre-Purchase Home Inspection'];
+        renderReport(sample, sourceLabel, inspectionType);
+      }
+
+      // --- Gemini 2.5 Flash API Call ---
+      async function callGeminiVision(apiKey, inspectionType, base64Data, mimeType) {
+        const siteRef = siteReferenceInput.value.trim();
+        const prompt = `You are a senior licensed construction engineer, certified home inspector, and OSHA/insurance claims specialist.
+Analyze the provided photograph for a "${inspectionType}"${siteRef ? ` at "${siteRef}"` : ''}.
+
+Return ONLY a valid JSON object matching this exact schema (no markdown, no extra text):
+{
+  "overallScore": <integer 0-100 where 100 is pristine/fully compliant and 0 is severe structural/safety failure>,
+  "conditionRating": "<short 2-5 word status label, e.g. 'Good - Minor Maintenance', 'Fair - Repairs Needed', 'Critical - Immediate Action'>",
+  "estimatedTotalCost": "<USD range string, e.g. '$2,500 - $5,000'>",
+  "executiveSummary": "<concise 2-4 sentence technical summary of overall condition and priority actions>",
+  "defects": [
+    {
+      "title": "<short defect title>",
+      "severity": "Critical" | "Moderate" | "Minor",
+      "location": "<specific component or area visible in photo>",
+      "observation": "<detailed technical observation>",
+      "rootCause": "<probable engineering or environmental root cause>",
+      "remediation": "<actionable recommended remediation steps>",
+      "estimatedCost": "<USD range string, e.g. '$800 - $1,500'>"
+    }
+  ]
+}
+
+If the photo shows no significant defects, still return an overallScore (e.g. 90-98) and at least one Minor or preventative maintenance observation if applicable, or an empty defects array.`;
+
+        const payload = {
+          contents: [
+            {
+              parts: [
+                { text: prompt },
+                {
+                  inlineData: {
+                    mimeType: mimeType || 'image/jpeg',
+                    data: base64Data,
+                  },
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.2,
+            responseMimeType: 'application/json',
+          },
+        };
+
+        const response = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+          let errMsg = `HTTP ${response.status}`;
+          try {
+            const errJson = await response.json();
+            if (errJson?.error?.message) errMsg = errJson.error.message;
+          } catch (_) {}
+          throw new Error(errMsg);
+        }
+
+        const data = await response.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          throw new Error('Empty response received from Gemini API.');
+        }
+
+        return parseStrictJson(rawText);
+      }
+
+      function parseStrictJson(text) {
+        const cleaned = text.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+        const parsed = JSON.parse(cleaned);
+        return {
+          overallScore: Math.max(0, Math.min(100, Number(parsed.overallScore) || 0)),
+          conditionRating: parsed.conditionRating || 'Assessment Complete',
+          estimatedTotalCost: parsed.estimatedTotalCost || 'Varies by contractor',
+          executiveSummary: parsed.executiveSummary || 'No summary provided.',
+          defects: Array.isArray(parsed.defects) ? parsed.defects : [],
+        };
+      }
+
+      // --- Render Dashboard ---
+      function renderReport(report, sourceLabel, inspectionType) {
+        state.lastReport = report;
+        const nowStr = new Date().toLocaleString();
+        const siteRef = siteReferenceInput.value.trim() || 'Not specified';
+        state.lastReportMeta = { sourceLabel, inspectionType, date: nowStr, siteRef };
+
+        // Print Header Sync
+        printReportDate.textContent = `Date: ${nowStr}`;
+        printInspectionType.textContent = `Type: ${inspectionType}`;
+        printSiteRef.textContent = `Ref: ${siteRef}`;
+
+        // Score Coloring
+        const score = report.overallScore;
+        let scoreClasses = '';
+        let badgeClasses = '';
+        if (score >= 80) {
+          scoreClasses = 'bg-emerald-500/15 border-emerald-500/60 text-emerald-400';
+          badgeClasses = 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+        } else if (score >= 60) {
+          scoreClasses = 'bg-amber-500/15 border-amber-500/60 text-amber-400';
+          badgeClasses = 'bg-amber-500/15 text-amber-300 border border-amber-500/40';
+        } else {
+          scoreClasses = 'bg-rose-500/15 border-rose-500/60 text-rose-400';
+          badgeClasses = 'bg-rose-500/15 text-rose-300 border border-rose-500/40';
+        }
+
+        scoreBadgeWrap.className = `w-20 h-20 rounded-2xl border-2 flex flex-col items-center justify-center shrink-0 ${scoreClasses}`;
+        scoreValue.textContent = score;
+        conditionBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider print-badge ${badgeClasses}`;
+        conditionBadge.textContent = report.conditionRating;
+
+        resultSourceBadge.textContent = sourceLabel;
+        resultTypeHeading.textContent = inspectionType;
+        resultCostTotal.textContent = `Est. Total Remediation: ${report.estimatedTotalCost}`;
+        executiveSummary.textContent = report.executiveSummary;
+
+        // Defects & Severity Counters
+        const defects = report.defects || [];
+        defectCount.textContent = defects.length;
+
+        const counts = { Critical: 0, Moderate: 0, Minor: 0 };
+        defects.forEach((d) => {
+          const sev = normalizeSeverity(d.severity);
+          counts[sev] = (counts[sev] || 0) + 1;
+        });
+
+        severityCounters.innerHTML = `
+          <span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30">${counts.Critical} Critical</span>
+          <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">${counts.Moderate} Moderate</span>
+          <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">${counts.Minor} Minor</span>
+        `;
+
+        defectsList.innerHTML = '';
+        if (defects.length === 0) {
+          defectsList.innerHTML = `
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-6 text-center text-sm text-slate-400 print-card">
+              No significant defects were detected in this image.
+            </div>
+          `;
+        } else {
+          defects.forEach((defect, idx) => {
+            defectsList.appendChild(createDefectCard(defect, idx + 1));
+          });
+        }
+
+        resultsEmpty.classList.add('hidden');
+        resultsDashboard.classList.remove('hidden');
+      }
+
+      function normalizeSeverity(sev) {
+        const s = String(sev || '').toLowerCase();
+        if (s.includes('crit') || s.includes('high')) return 'Critical';
+        if (s.includes('mod') || s.includes('med')) return 'Moderate';
+        return 'Minor';
+      }
+
+      function createDefectCard(defect, index) {
+        const sev = normalizeSeverity(defect.severity);
+        const sevConfig = {
+          Critical: {
+            border: 'border-l-4 border-l-rose-500 border-slate-800',
+            badge: 'bg-rose-500/15 text-rose-400 border border-rose-500/40',
+          },
+          Moderate: {
+            border: 'border-l-4 border-l-amber-500 border-slate-800',
+            badge: 'bg-amber-500/15 text-amber-400 border border-amber-500/40',
+          },
+          Minor: {
+            border: 'border-l-4 border-l-sky-500 border-slate-800',
+            badge: 'bg-sky-500/15 text-sky-400 border border-sky-500/40',
+          },
+        }[sev];
+
+        const card = document.createElement('article');
+        card.className = `bg-slate-900/90 border ${sevConfig.border} rounded-xl p-5 shadow-lg space-y-3.5 print-card`;
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono text-slate-500">#${String(index).padStart(2, '0')}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider print-badge ${sevConfig.badge}">${escapeHtml(sev)}</span>
+              </div>
+              <h4 class="text-base font-bold text-white mt-1.5 print-text-dark">${escapeHtml(defect.title || 'Detected Defect')}</h4>
+              <p class="text-xs font-mono text-amber-400/90 mt-0.5 print-text-muted">Location: ${escapeHtml(defect.location || 'N/A')}</p>
+            </div>
+            <div class="text-right">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 block">Est. Repair Cost</span>
+              <span class="text-sm font-mono font-bold text-slate-100 print-text-dark">${escapeHtml(defect.estimatedCost || 'TBD')}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5 text-sm pt-2 border-t border-slate-800/80">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block print-text-muted">Technical Observation</span>
+              <p class="text-slate-200 leading-relaxed mt-0.5 print-text-dark">${escapeHtml(defect.observation || '')}</p>
+            </div>
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block print-text-muted">Probable Root Cause</span>
+              <p class="text-slate-300 leading-relaxed mt-0.5 print-text-dark">${escapeHtml(defect.rootCause || '')}</p>
+            </div>
+            <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-3 print-card">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 block print-text-dark">Recommended Remediation Action</span>
+              <p class="text-slate-200 leading-relaxed mt-0.5 print-text-dark">${escapeHtml(defect.remediation || '')}</p>
+            </div>
+          </div>
+        `;
+        return card;
+      }
+
+      // --- Export .TXT Client Report ---
+      function exportTextReport() {
+        if (!state.lastReport) return;
+        const r = state.lastReport;
+        const m = state.lastReportMeta || {};
+        const divider = '='.repeat(68);
+        const subDivider = '-'.repeat(68);
+
+        const lines = [
+          divider,
+          'SITEAUDIT AI — CLIENT INSPECTION REPORT',
+          divider,
+          `Date:             ${m.date || new Date().toLocaleString()}`,
+          `Inspection Type:  ${m.inspectionType || inspectionTypeSelect.value}`,
+          `Property / Ref:   ${m.siteRef || 'Not specified'}`,
+          `Analysis Engine:  ${m.sourceLabel || 'SiteAudit AI'}`,
+          `Condition Score:  ${r.overallScore}/100 (${r.conditionRating})`,
+          `Est. Total Cost:  ${r.estimatedTotalCost}`,
+          '',
+          'EXECUTIVE SUMMARY',
+          subDivider,
+          r.executiveSummary,
+          '',
+          `DETECTED DEFECTS (${(r.defects || []).length})`,
+          subDivider,
+        ];
+
+        (r.defects || []).forEach((d, i) => {
+          lines.push(
+            `[${i + 1}] ${d.title} — SEVERITY: ${normalizeSeverity(d.severity).toUpperCase()}`,
+            `    Location / Component : ${d.location}`,
+            `    Estimated Repair Cost: ${d.estimatedCost}`,
+            `    Technical Observation: ${d.observation}`,
+            `    Probable Root Cause  : ${d.rootCause}`,
+            `    Recommended Action   : ${d.remediation}`,
+            ''
+          );
+        });
+
+        lines.push(
+          divider,
+          'Disclaimer: Generated by SiteAudit AI. Verify all structural, electrical,',
+          'and OSHA compliance findings with a licensed professional.',
+          divider
+        );
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safeDate = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `SiteAudit_Report_${safeDate}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // --- UI Helpers ---
+      function setLoading(isLoading) {
+        runBtn.disabled = isLoading;
+        runIcon.classList.toggle('hidden', isLoading);
+        runSpinner.classList.toggle('hidden', !isLoading);
+        runBtnText.textContent = isLoading ? 'Analyzing Site Photo...' : 'Run AI Inspection';
+      }
+
+      function showStatus(msg, type) {
+        statusBanner.textContent = msg;
+        statusBanner.classList.remove('hidden');
+        if (type === 'error') {
+          statusBanner.className = 'rounded-lg p-3 text-xs border bg-rose-500/10 border-rose-500/40 text-rose-300';
+        } else {
+          statusBanner.className = 'rounded-lg p-3 text-xs border bg-amber-500/10 border-amber-500/40 text-amber-200';
+        }
+      }
+
+      function hideStatus() {
+        statusBanner.classList.add('hidden');
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
